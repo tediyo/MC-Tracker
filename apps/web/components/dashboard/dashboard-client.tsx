@@ -20,6 +20,7 @@ import type { DashboardData } from "@/lib/dashboard/get-dashboard-data";
 import { TimeframeSwitcher } from "@/components/dashboard/timeframe-switcher";
 import { useCalendarPreference, type CalendarMode } from "@/components/providers/calendar-provider";
 import { SummaryCards } from "@/components/dashboard/summary-cards";
+import { SavingGoalCircularChart } from "@/components/dashboard/saving-goal-circular-chart";
 import { CostCategoryPieChart } from "@/components/dashboard/cost-category-pie-chart";
 import { CostSubcategoryPieChart } from "@/components/dashboard/cost-subcategory-pie-chart";
 import { IncomeExpenseTrendChart } from "@/components/dashboard/income-expense-trend-chart";
@@ -261,7 +262,14 @@ export function DashboardClient({
             filterLabel={filterLabel}
           />
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 items-center">
+            <div className="flex items-center justify-center w-full">
+              <SavingGoalCircularChart
+                targetSavingsGoal={effectiveMetrics?.targetSavingsGoal ?? null}
+                netSavings={effectiveMetrics?.netProfitLoss ?? 0}
+                showBalances={showBalances}
+              />
+            </div>
             <CostCategoryPieChart
               data={data.costsByCategory}
               selectedCategory={selectedCategory}
