@@ -153,7 +153,25 @@ export function PlanMonthCard({
                 </div>
                 <div className="flex justify-between items-center text-[11px] text-muted-foreground/80 mt-1 pt-1 border-t border-border/20">
                   <span>Saved</span>
-                  <span className="font-medium tabular-nums">{formatCurrency(metrics.actualSavings)}</span>
+                  <div className="flex items-center gap-1.5 tabular-nums">
+                    <span className="font-medium">{formatCurrency(metrics.actualSavings)}</span>
+                    {metrics.savingsGoalPct !== null && (
+                      <span
+                        className={cn(
+                          "font-semibold px-1.5 py-0.5 rounded text-[10px] leading-none",
+                          metrics.savingsGoalPct >= 100
+                            ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
+                            : metrics.savingsGoalPct >= 60
+                              ? "text-blue-600 dark:text-blue-400 bg-blue-500/10"
+                              : metrics.savingsGoalPct > 0
+                                ? "text-amber-600 dark:text-amber-400 bg-amber-500/10"
+                                : "text-rose-600 dark:text-rose-400 bg-rose-500/10",
+                        )}
+                      >
+                        {Math.max(0, metrics.savingsGoalPct)}%
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
