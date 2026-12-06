@@ -19,7 +19,7 @@ import {
   Target,
   Radio,
   Mail,
-  Sparkles,
+  WalletCards,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useCalendarPreference } from "@/components/providers/calendar-provider";
@@ -219,7 +219,7 @@ export function MobileStyleProfile({
         />
         {isCustomExpenseEnabled && (
           <SettingRow
-            icon={Sparkles}
+            icon={WalletCards}
             title="Custom Expense"
             subtitle="Register & track one-time custom costs"
             href="/custom-expenses"
@@ -236,7 +236,7 @@ export function MobileStyleProfile({
         <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
           {/* Custom Expense Toggle */}
           <SettingRow
-            icon={Sparkles}
+            icon={WalletCards}
             title="Custom Expense"
             subtitle={isCustomExpenseEnabled ? "On (Visible in sidebar & mobile)" : "Off (Hidden)"}
             hasSwitch={true}

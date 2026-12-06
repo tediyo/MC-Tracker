@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Sparkles,
+  WalletCards,
   BarChart3,
   Pencil,
   Trash2,
@@ -181,7 +181,7 @@ export function CustomExpensesView({ userId }: { userId: string }) {
         <Card className="border-border shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-primary" />
+              <WalletCards className="h-5 w-5 text-primary" />
               <span>Custom Expense is Turned Off</span>
             </CardTitle>
             <CardDescription>
@@ -190,7 +190,7 @@ export function CustomExpensesView({ userId }: { userId: string }) {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             <Button onClick={() => setCustomExpenseEnabled(true)} className="rounded-xl gap-2">
-              <Sparkles className="h-4 w-4" />
+              <WalletCards className="h-4 w-4" />
               <span>Turn On Custom Expense</span>
             </Button>
             <Button asChild variant="outline" className="rounded-xl">
@@ -208,7 +208,7 @@ export function CustomExpensesView({ userId }: { userId: string }) {
       <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
+            <WalletCards className="h-6 w-6 text-primary" />
             <span>Custom Expenses</span>
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">

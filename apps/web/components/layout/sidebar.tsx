@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Sparkles } from "lucide-react";
+import { LogOut, WalletCards } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/theme-provider";
@@ -50,7 +50,7 @@ export function Sidebar({ userEmail }: SidebarProps) {
   const navItems = React.useMemo(() => {
     if (!mounted || !isCustomExpenseEnabled) return NAV_ITEMS;
     const costsIdx = NAV_ITEMS.findIndex((item) => item.href === "/costs");
-    const customItem = { href: "/custom-expenses", label: "Custom Expense", icon: Sparkles };
+    const customItem = { href: "/custom-expenses", label: "Custom Expense", icon: WalletCards };
     if (costsIdx === -1) return [...NAV_ITEMS, customItem];
     return [
       ...NAV_ITEMS.slice(0, costsIdx + 1),

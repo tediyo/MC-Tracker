@@ -17,7 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Sparkles,
+  WalletCards,
   PlusCircle,
   BarChart3,
   ChevronLeft,
@@ -148,7 +148,7 @@ export function CustomExpenseReportView({ userId }: { userId: string }) {
         <Card className="border-border shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-primary" />
+              <WalletCards className="h-5 w-5 text-primary" />
               <span>Custom Expense is Turned Off</span>
             </CardTitle>
             <CardDescription>
@@ -157,7 +157,7 @@ export function CustomExpenseReportView({ userId }: { userId: string }) {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             <Button onClick={() => setCustomExpenseEnabled(true)} className="rounded-xl gap-2">
-              <Sparkles className="h-4 w-4" />
+              <WalletCards className="h-4 w-4" />
               <span>Turn On Custom Expense</span>
             </Button>
             <Button asChild variant="outline" className="rounded-xl">
