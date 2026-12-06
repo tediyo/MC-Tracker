@@ -19,11 +19,13 @@ import {
   Target,
   Radio,
   Mail,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useCalendarPreference } from "@/components/providers/calendar-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { useLiveModePreference } from "@/components/providers/live-mode-provider";
+import { useCustomExpensePreference } from "@/components/providers/custom-expense-provider";
 import { logout } from "@/lib/auth/actions";
 import { UpdateProfileForm } from "@/components/profile/update-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
@@ -129,6 +131,7 @@ export function MobileStyleProfile({
   const { calendarMode, setCalendarMode } = useCalendarPreference();
   const { theme, setTheme } = useTheme();
   const { isLiveMode, setIsLiveMode } = useLiveModePreference();
+  const { isCustomExpenseEnabled, setCustomExpenseEnabled } = useCustomExpensePreference();
   const [activeModal, setActiveModal] = React.useState<string | null>(null);
   const [infoTitle, setInfoTitle] = React.useState("");
   const [infoText, setInfoText] = React.useState("");
@@ -212,8 +215,17 @@ export function MobileStyleProfile({
           icon={Target}
           title="Plans"
           href="/plans"
-          showDivider={false}
+          showDivider={isCustomExpenseEnabled}
         />
+        {isCustomExpenseEnabled && (
+          <SettingRow
+            icon={Sparkles}
+            title="Custom Expense"
+            subtitle="Register & track one-time custom costs"
+            href="/custom-expenses"
+            showDivider={false}
+          />
+        )}
       </div>
 
       {/* 3. Preferences Section */}
@@ -222,6 +234,17 @@ export function MobileStyleProfile({
           Preferences
         </span>
         <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+          {/* Custom Expense Toggle */}
+          <SettingRow
+            icon={Sparkles}
+            title="Custom Expense"
+            subtitle={isCustomExpenseEnabled ? "On (Visible in sidebar & mobile)" : "Off (Hidden)"}
+            hasSwitch={true}
+            switchValue={isCustomExpenseEnabled}
+            onSwitchChange={(val) => setCustomExpenseEnabled(val)}
+            showDivider={true}
+          />
+
           {/* Gregorian Calendar Toggle */}
           <SettingRow
             icon={Calendar}

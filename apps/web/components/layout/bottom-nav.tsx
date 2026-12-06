@@ -1,9 +1,12 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { useCustomExpensePreference } from "@/components/providers/custom-expense-provider";
 
 interface BottomNavProps {
   userEmail?: string;
@@ -12,12 +15,25 @@ interface BottomNavProps {
 export function BottomNav({ userEmail }: BottomNavProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { isCustomExpenseEnabled, mounted } = useCustomExpensePreference();
+
+  const navItems = React.useMemo(() => {
+    if (!mounted || !isCustomExpenseEnabled) return NAV_ITEMS;
+    const costsIdx = NAV_ITEMS.findIndex((item) => item.href === "/costs");
+    const customItem = { href: "/custom-expenses", label: "Custom", icon: Sparkles };
+    if (costsIdx === -1) return [...NAV_ITEMS, customItem];
+    return [
+      ...NAV_ITEMS.slice(0, costsIdx + 1),
+      customItem,
+      ...NAV_ITEMS.slice(costsIdx + 1),
+    ];
+  }, [isCustomExpenseEnabled, mounted]);
 
   return (
     <div className="fixed bottom-3 left-0 right-0 z-40 flex items-center justify-center px-3 md:hidden pointer-events-none">
       {/* Floating Compact Pill Nav Container - Perfectly sized for small mobile screens */}
-      <div className="pointer-events-auto flex w-full max-w-[360px] items-center justify-around rounded-full border border-border bg-card/95 px-2 py-1.5 shadow-xl backdrop-blur-md">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      <div className="pointer-events-auto flex w-full max-w-[420px] items-center justify-around rounded-full border border-border bg-card/95 px-2 py-1.5 shadow-xl backdrop-blur-md">
+        {navItems.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
