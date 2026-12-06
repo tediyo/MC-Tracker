@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { CalendarProvider } from "@/components/providers/calendar-provider";
 import { LiveModeProvider } from "@/components/providers/live-mode-provider";
 import { CategoryProvider } from "@/components/providers/category-provider";
+import { CustomExpenseProvider } from "@/components/providers/custom-expense-provider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = React.useState(() => new QueryClient({
@@ -22,12 +23,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <ThemeProvider>
       <CalendarProvider>
         <LiveModeProvider>
-          <QueryClientProvider client={queryClient}>
-            <CategoryProvider>
-              {children}
-              <Toaster richColors position="top-right" />
-            </CategoryProvider>
-          </QueryClientProvider>
+          <CustomExpenseProvider>
+            <QueryClientProvider client={queryClient}>
+              <CategoryProvider>
+                {children}
+                <Toaster richColors position="top-right" />
+              </CategoryProvider>
+            </QueryClientProvider>
+          </CustomExpenseProvider>
         </LiveModeProvider>
       </CalendarProvider>
     </ThemeProvider>

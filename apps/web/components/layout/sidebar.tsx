@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Wallet, UserCheck, LogOut } from "lucide-react";
+import { LogOut, WalletCards } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/theme-provider";
+import { useCustomExpensePreference } from "@/components/providers/custom-expense-provider";
 import { logout } from "@/lib/auth/actions";
 
 interface SidebarProps {
@@ -44,6 +45,19 @@ function BrandLogo() {
 export function Sidebar({ userEmail }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { isCustomExpenseEnabled, mounted } = useCustomExpensePreference();
+
+  const navItems = React.useMemo(() => {
+    if (!mounted || !isCustomExpenseEnabled) return NAV_ITEMS;
+    const costsIdx = NAV_ITEMS.findIndex((item) => item.href === "/costs");
+    const customItem = { href: "/custom-expenses", label: "Custom Expense", icon: WalletCards };
+    if (costsIdx === -1) return [...NAV_ITEMS, customItem];
+    return [
+      ...NAV_ITEMS.slice(0, costsIdx + 1),
+      customItem,
+      ...NAV_ITEMS.slice(costsIdx + 1),
+    ];
+  }, [isCustomExpenseEnabled, mounted]);
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 flex-col overflow-hidden border-r border-border bg-card/90 px-4 py-5 md:flex shrink-0 transition-colors">
@@ -66,7 +80,7 @@ export function Sidebar({ userEmail }: SidebarProps) {
 
       {/* Navigation Links */}
       <nav className="flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {navItems.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
