@@ -18,6 +18,8 @@ import {
   Tag,
   FileText,
   Clock,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -87,6 +89,8 @@ const COST_CATEGORY_BADGE_STYLES: Record<CostCategory, string> = {
   extra: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
 };
 
+const PAGE_SIZE = 10;
+
 export function UnifiedHistoryTable({
   userId,
   initialTypeFilter = "all",
@@ -103,6 +107,12 @@ export function UnifiedHistoryTable({
   const [typeFilter, setTypeFilter] = React.useState<TransactionTypeFilter>(initialTypeFilter);
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
   const [search, setSearch] = React.useState("");
+  const [page, setPage] = React.useState(1);
+
+  // Go back to the first page whenever the filters change
+  React.useEffect(() => {
+    setPage(1);
+  }, [typeFilter, categoryFilter, search]);
 
   // Detail Modal
   const [selectedDetailItem, setSelectedDetailItem] = React.useState<UnifiedHistoryItem | null>(null);
@@ -198,6 +208,14 @@ export function UnifiedHistoryTable({
       count: items.length,
     };
   }, [items]);
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedItems = React.useMemo(
+    () => items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [items, currentPage],
+  );
 
   // Mutations
   const deleteCostMutation = useMutation({
@@ -379,7 +397,7 @@ export function UnifiedHistoryTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {items.map((item) => {
+                {pagedItems.map((item) => {
                   const isIncome = item.type === "income";
                   return (
                     <tr key={item.id} className="transition-colors hover:bg-accent/40">
@@ -501,6 +519,34 @@ export function UnifiedHistoryTable({
               </tbody>
             </table>
           </div>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-border px-4 py-3">
+              <span className="text-xs text-muted-foreground">
+                Showing {(currentPage - 1) * PAGE_SIZE + 1}–{(currentPage - 1) * PAGE_SIZE + pagedItems.length} of{" "}
+                {items.length} · Page {currentPage} of {totalPages}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1 rounded-lg text-xs"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1 rounded-lg text-xs"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Next <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

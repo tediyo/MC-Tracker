@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { IncomeEntryForm } from "@/components/forms/income-entry-form";
+import { IncomeHistoryTable } from "@/components/history/income-history-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -43,6 +44,15 @@ export default async function IncomePage() {
         </CardHeader>
         <CardContent>
           <IncomeEntryForm userId={user.id} />
+        </CardContent>
+      </Card>
+
+      <Card className="border-border shadow-sm">
+        <CardHeader className="pb-3 border-b border-border/40">
+          <CardTitle className="text-sm font-bold text-foreground">Income List</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <IncomeHistoryTable userId={user.id} />
         </CardContent>
       </Card>
     </div>

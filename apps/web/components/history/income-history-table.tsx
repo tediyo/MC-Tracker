@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Pencil, Trash2, Search, ArrowUpDown } from "lucide-react";
+import { Pencil, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { IncomeRow } from "@mc-tracker/shared-types";
 import { INCOME_SOURCE_TYPE_LABELS } from "@mc-tracker/shared-types";
 import { createClient } from "@/lib/supabase/client";
@@ -22,11 +22,14 @@ import {
 } from "@/components/ui/dialog";
 import { WebTableSkeleton } from "@/components/ui/skeleton";
 
+const PAGE_SIZE = 10;
+
 export function IncomeHistoryTable({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const supabase = React.useMemo(() => createClient(), []);
   const [editing, setEditing] = React.useState<IncomeRow | null>(null);
   const [search, setSearch] = React.useState("");
+  const [page, setPage] = React.useState(1);
 
   const { data: incomes = [], isLoading } = useQuery({
     queryKey: ["incomes", userId],
@@ -44,6 +47,13 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
         r.amount.toString().includes(term),
     );
   }, [incomes, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredIncomes.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedIncomes = React.useMemo(
+    () => filteredIncomes.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredIncomes, currentPage],
+  );
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteIncome(supabase, id),
@@ -82,12 +92,15 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
           <Input
             placeholder="Search income history..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             className="pl-9 text-xs rounded-xl"
           />
         </div>
         <div className="text-xs font-semibold text-muted-foreground">
-          Showing {filteredIncomes.length} of {incomes.length} entries
+          Showing {pagedIncomes.length} of {filteredIncomes.length} entries
         </div>
       </div>
 
@@ -115,7 +128,7 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
-                {filteredIncomes.map((row) => (
+                {pagedIncomes.map((row) => (
                   <tr key={row.id} className="group hover:bg-accent/30 transition-colors">
                     <td className="px-4 py-3.5 font-medium text-foreground">{row.date}</td>
                     <td className="px-4 py-3.5">
@@ -158,6 +171,33 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
               </tbody>
             </table>
           </div>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-border/50 px-4 py-3">
+              <span className="text-xs text-muted-foreground">
+                Page {currentPage} of {totalPages}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1 rounded-lg"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  <ChevronLeft className="h-4 w-4" /> Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1 rounded-lg"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
