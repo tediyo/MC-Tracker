@@ -3,9 +3,9 @@
 import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Pencil, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pencil, Trash2, Search, ArrowUpDown } from "lucide-react";
 import type { IncomeRow } from "@mc-tracker/shared-types";
-import { INCOME_SOURCE_TYPE_LABELS } from "@mc-tracker/shared-types";
+import { INCOME_SOURCE_TYPES, INCOME_SOURCE_TYPE_LABELS } from "@mc-tracker/shared-types";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllIncomes, deleteIncome, updateIncome } from "@/lib/data/incomes";
 import { formatCurrency } from "@/lib/utils";
@@ -21,15 +21,34 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { WebTableSkeleton } from "@/components/ui/skeleton";
-
-const PAGE_SIZE = 10;
+import {
+  ClearFiltersButton,
+  DateFilterControls,
+  EMPTY_DATE_FILTER,
+  ListPagination,
+  filterSelectClass,
+  isDateFilterActive,
+  matchesDateFilter,
+  sortNewestFirst,
+  useFormatRowDate,
+  usePagination,
+  type DateFilter,
+} from "@/components/history/list-filters";
 
 export function IncomeHistoryTable({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const supabase = React.useMemo(() => createClient(), []);
+  const formatRowDate = useFormatRowDate();
   const [editing, setEditing] = React.useState<IncomeRow | null>(null);
   const [search, setSearch] = React.useState("");
+  const [sourceFilter, setSourceFilter] = React.useState<string>("all");
+  const [dateFilter, setDateFilter] = React.useState<DateFilter>(EMPTY_DATE_FILTER);
   const [page, setPage] = React.useState(1);
+
+  // Any filter change goes back to the first page
+  React.useEffect(() => {
+    setPage(1);
+  }, [search, sourceFilter, dateFilter]);
 
   const { data: incomes = [], isLoading } = useQuery({
     queryKey: ["incomes", userId],
@@ -37,23 +56,22 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
   });
 
   const filteredIncomes = React.useMemo(() => {
-    if (!search.trim()) return incomes;
-    const term = search.toLowerCase();
-    return incomes.filter(
-      (r) =>
+    const term = search.trim().toLowerCase();
+    return sortNewestFirst(incomes).filter((r) => {
+      if (sourceFilter !== "all" && r.source_type !== sourceFilter) return false;
+      if (!matchesDateFilter(r.date, dateFilter)) return false;
+      if (!term) return true;
+      return (
         r.description?.toLowerCase().includes(term) ||
         INCOME_SOURCE_TYPE_LABELS[r.source_type]?.toLowerCase().includes(term) ||
         r.date.includes(term) ||
-        r.amount.toString().includes(term),
-    );
-  }, [incomes, search]);
+        r.amount.toString().includes(term)
+      );
+    });
+  }, [incomes, search, sourceFilter, dateFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredIncomes.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pagedIncomes = React.useMemo(
-    () => filteredIncomes.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-    [filteredIncomes, currentPage],
-  );
+  const hasFilters = Boolean(search.trim()) || sourceFilter !== "all" || isDateFilterActive(dateFilter);
+  const { totalPages, currentPage, pageRows: pagedIncomes } = usePagination(filteredIncomes, page);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteIncome(supabase, id),
@@ -85,30 +103,47 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Search & Stats Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:w-72">
+      {/* Search & Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search income history..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="pl-9 text-xs rounded-xl"
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 pl-9 text-xs rounded-xl"
           />
         </div>
-        <div className="text-xs font-semibold text-muted-foreground">
-          Showing {pagedIncomes.length} of {filteredIncomes.length} entries
-        </div>
+        <select
+          value={sourceFilter}
+          onChange={(e) => setSourceFilter(e.target.value)}
+          className={filterSelectClass}
+          aria-label="Source"
+        >
+          <option value="all">All Sources</option>
+          {INCOME_SOURCE_TYPES.map((st) => (
+            <option key={st} value={st}>
+              {INCOME_SOURCE_TYPE_LABELS[st]}
+            </option>
+          ))}
+        </select>
+        <DateFilterControls value={dateFilter} onChange={setDateFilter} />
+        {hasFilters && (
+          <ClearFiltersButton
+            onClick={() => {
+              setSearch("");
+              setSourceFilter("all");
+              setDateFilter(EMPTY_DATE_FILTER);
+            }}
+          />
+        )}
       </div>
 
       {isLoading ? (
         <WebTableSkeleton rows={5} />
       ) : filteredIncomes.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {search ? "No matching records found." : "—"}
+          {hasFilters ? "No matching records found." : "No income entries recorded yet."}
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
@@ -130,7 +165,7 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
               <tbody className="divide-y divide-border/40">
                 {pagedIncomes.map((row) => (
                   <tr key={row.id} className="group hover:bg-accent/30 transition-colors">
-                    <td className="px-4 py-3.5 font-medium text-foreground">{row.date}</td>
+                    <td className="px-4 py-3.5 font-medium text-foreground whitespace-nowrap">{formatRowDate(row.date)}</td>
                     <td className="px-4 py-3.5">
                       <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         {INCOME_SOURCE_TYPE_LABELS[row.source_type]}
@@ -171,33 +206,12 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
               </tbody>
             </table>
           </div>
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-border/50 px-4 py-3">
-              <span className="text-xs text-muted-foreground">
-                Page {currentPage} of {totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1 rounded-lg"
-                  disabled={currentPage <= 1}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  <ChevronLeft className="h-4 w-4" /> Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1 rounded-lg"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  Next <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <ListPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredIncomes.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

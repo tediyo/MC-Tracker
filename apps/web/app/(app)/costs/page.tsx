@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CostEntryForm } from "@/components/forms/cost-entry-form";
+import { CostHistoryTable } from "@/components/history/cost-history-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -43,6 +44,15 @@ export default async function CostsPage() {
         </CardHeader>
         <CardContent>
           <CostEntryForm userId={user.id} />
+        </CardContent>
+      </Card>
+
+      <Card className="border-border shadow-sm">
+        <CardHeader className="pb-3 border-b border-border/40">
+          <CardTitle className="text-sm font-bold text-foreground">Expense List</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <CostHistoryTable userId={user.id} />
         </CardContent>
       </Card>
     </div>
