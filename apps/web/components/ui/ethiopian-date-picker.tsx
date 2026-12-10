@@ -25,6 +25,10 @@ interface EthiopianDatePickerProps {
   onChange: (isoDate: string) => void;
   required?: boolean;
   className?: string;
+  /** Calendar to open in. Defaults to Ethiopian; the E.C./G.C. button still switches. */
+  calendarMode?: "ethiopian" | "gregorian";
+  /** Shown on the trigger when no date is picked. */
+  placeholder?: string;
 }
 
 const GREGORIAN_MONTH_NAMES = [
@@ -51,8 +55,15 @@ export function EthiopianDatePicker({
   onChange,
   required = false,
   className,
+  calendarMode = "ethiopian",
+  placeholder = "Select Date",
 }: EthiopianDatePickerProps) {
-  const [useEthiopian, setUseEthiopian] = React.useState<boolean>(true);
+  const [useEthiopian, setUseEthiopian] = React.useState<boolean>(calendarMode !== "gregorian");
+
+  // Follow the user's calendar setting when it changes
+  React.useEffect(() => {
+    setUseEthiopian(calendarMode !== "gregorian");
+  }, [calendarMode]);
   const [isOpen, setIsOpen] = React.useState<boolean>(false);
   const [showYearPicker, setShowYearPicker] = React.useState<boolean>(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -216,14 +227,14 @@ export function EthiopianDatePicker({
 
   // Trigger button label display
   const formattedDisplay = React.useMemo(() => {
-    if (!value) return "Select Date";
+    if (!value) return placeholder;
     if (useEthiopian) {
       const mName = ETHIOPIAN_MONTHS[selectedEth.month - 1]?.nameEn || `Month ${selectedEth.month}`;
       return `${mName} ${selectedEth.day}, ${selectedEth.year} E.C.`;
     }
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${pad(selectedGreg.getMonth() + 1)}/${pad(selectedGreg.getDate())}/${selectedGreg.getFullYear()}`;
-  }, [useEthiopian, selectedEth, selectedGreg, value]);
+  }, [useEthiopian, selectedEth, selectedGreg, value, placeholder]);
 
   return (
     <div ref={containerRef} className={cn("relative flex flex-col gap-1.5 w-full max-w-[240px]", className)}>
