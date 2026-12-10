@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Filter, X, Tag } from "lucide-react";
+import { Filter, X, Tag, Layers, TrendingUp, Receipt } from "lucide-react";
 import {
   type CostCategory,
   type CostSubcategory,
@@ -24,7 +24,18 @@ const DEFAULT_CATEGORY_COLORS: Record<string, string> = {
   extra: "bg-emerald-500",
 };
 
+export type DashboardViewType = "all" | "income" | "cost";
+
+const VIEW_OPTIONS: { value: DashboardViewType; label: string; icon: React.ElementType; activeClass: string }[] = [
+  { value: "all", label: "All", icon: Layers, activeClass: "text-foreground" },
+  { value: "income", label: "Income", icon: TrendingUp, activeClass: "text-emerald-600 dark:text-emerald-400" },
+  { value: "cost", label: "Expenses", icon: Receipt, activeClass: "text-rose-600 dark:text-rose-400" },
+];
+
 interface DashboardFilterBarProps {
+  viewType: DashboardViewType;
+  onViewTypeChange: (view: DashboardViewType) => void;
+  incomeCount?: number;
   selectedCategory: string | null;
   selectedSubcategory: string | null;
   onSelectCategory: (category: any) => void;
@@ -34,6 +45,9 @@ interface DashboardFilterBarProps {
 }
 
 export function DashboardFilterBar({
+  viewType,
+  onViewTypeChange,
+  incomeCount,
   selectedCategory,
   selectedSubcategory,
   onSelectCategory,
@@ -99,6 +113,32 @@ export function DashboardFilterBar({
           <span>Filter:</span>
         </div>
 
+        {/* Transaction type switch: drives every card and chart */}
+        <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/40">
+          {VIEW_OPTIONS.map(({ value, label, icon: Icon, activeClass }) => {
+            const isActive = viewType === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onViewTypeChange(value)}
+                aria-pressed={isActive}
+                className={cn(
+                  "flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-all whitespace-nowrap",
+                  isActive
+                    ? cn("bg-background shadow-sm font-semibold", activeClass)
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {viewType !== "income" && (
+        <>
         {/* Quick Category Pills */}
         <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg border border-border/40 overflow-x-auto max-w-full">
           <button
@@ -160,8 +200,11 @@ export function DashboardFilterBar({
           </Select>
         </div>
 
+        </>
+        )}
+
         {/* Active Filter Indicators */}
-        {hasActiveFilters && (
+        {viewType !== "income" && hasActiveFilters && (
           <div className="flex items-center gap-1.5 flex-wrap">
             {selectedCategory && (
               <Badge
@@ -216,7 +259,9 @@ export function DashboardFilterBar({
 
       {filteredCount !== undefined && totalCount !== undefined && (
         <div className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-          {hasActiveFilters ? (
+          {viewType === "income" ? (
+            <span>{incomeCount ?? 0} income entries</span>
+          ) : hasActiveFilters ? (
             <span>
               Showing <strong className="text-foreground">{filteredCount}</strong> of{" "}
               {totalCount} expenses
