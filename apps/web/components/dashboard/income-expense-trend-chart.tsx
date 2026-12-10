@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface IncomeExpenseTrendChartProps {
   data: TrendPoint[];
+  viewType?: "all" | "income" | "cost";
 }
 
 /**
@@ -31,13 +32,17 @@ interface IncomeExpenseTrendChartProps {
  * within one month); across a 12-month view it steps between different
  * months' targets instead of misrepresenting them as one number.
  */
-export function IncomeExpenseTrendChart({ data }: IncomeExpenseTrendChartProps) {
-  const hasTarget = data.some((d) => d.targetCostLimit !== null);
+export function IncomeExpenseTrendChart({ data, viewType = "all" }: IncomeExpenseTrendChartProps) {
+  const showIncome = viewType !== "cost";
+  const showCosts = viewType !== "income";
+  const hasTarget = showCosts && data.some((d) => d.targetCostLimit !== null);
+  const title =
+    viewType === "income" ? "Income Trend" : viewType === "cost" ? "Expense Trend" : "Income vs Expense Trend";
 
   return (
     <Card className="viz-root" style={{ background: "var(--surface-1)" }}>
       <CardHeader>
-        <CardTitle style={{ color: "var(--text-secondary)" }}>Income vs Expense Trend</CardTitle>
+        <CardTitle style={{ color: "var(--text-secondary)" }}>{title}</CardTitle>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={320}>
@@ -62,8 +67,13 @@ export function IncomeExpenseTrendChart({ data }: IncomeExpenseTrendChartProps) 
               contentStyle={{ background: "var(--surface-1)", borderColor: "var(--gridline)", color: "var(--text-primary)" }}
             />
             <Legend wrapperStyle={{ color: "var(--text-secondary)" }} />
-            <Bar dataKey="income" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="cost" name="Cost" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
+            {showIncome ? (
+              <Bar dataKey="income" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
+            ) : null}
+            {showCosts ? (
+              <Bar dataKey="cost" name="Cost" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
+            ) : null}
+            {showCosts ? (
             <Line
               type="monotone"
               dataKey="cumulativeCost"
@@ -72,6 +82,7 @@ export function IncomeExpenseTrendChart({ data }: IncomeExpenseTrendChartProps) 
               strokeWidth={2}
               dot={false}
             />
+            ) : null}
             {hasTarget ? (
               <Line
                 type="stepAfter"

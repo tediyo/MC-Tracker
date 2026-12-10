@@ -27,7 +27,8 @@ import { IncomeExpenseTrendChart } from "@/components/dashboard/income-expense-t
 import { MonthComparisonSection } from "@/components/dashboard/month-comparison-section";
 import { PdfReportButton } from "@/components/dashboard/pdf-report-button";
 import { RecentTransactionsWidget } from "@/components/dashboard/recent-transactions-widget";
-import { DashboardFilterBar } from "@/components/dashboard/dashboard-filter-bar";
+import { DashboardFilterBar, type DashboardViewType } from "@/components/dashboard/dashboard-filter-bar";
+import { IncomeSourcePieChart } from "@/components/dashboard/income-source-pie-chart";
 import { WebDashboardSkeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -118,6 +119,7 @@ export function DashboardClient({
   const [selectedCategory, setSelectedCategory] = React.useState<CostCategory | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = React.useState<CostSubcategory | null>(null);
   const [showBalances, setShowBalances] = React.useState<boolean>(true);
+  const [viewType, setViewType] = React.useState<DashboardViewType>("all");
   const { calendarMode, setCalendarMode } = useCalendarPreference();
 
   const isDefaultKey =
@@ -218,6 +220,18 @@ export function DashboardClient({
     };
   }, [data, effectiveMetrics, filteredCosts, selectedCategory, selectedSubcategory]);
 
+  function handleViewTypeChange(next: DashboardViewType) {
+    setViewType(next);
+    // Category filters only apply to expenses
+    if (next === "income") {
+      setSelectedCategory(null);
+      setSelectedSubcategory(null);
+    }
+  }
+
+  const showIncome = viewType !== "cost";
+  const showCosts = viewType !== "income";
+
   const showSkeleton = isFetching || !data;
 
   return (
@@ -243,6 +257,9 @@ export function DashboardClient({
       </div>
 
       <DashboardFilterBar
+        viewType={viewType}
+        onViewTypeChange={handleViewTypeChange}
+        incomeCount={data?.currentPeriodIncomes?.length || 0}
         selectedCategory={selectedCategory}
         selectedSubcategory={selectedSubcategory}
         onSelectCategory={handleCategorySelect}
@@ -260,16 +277,30 @@ export function DashboardClient({
             showBalances={showBalances}
             onToggleShowBalances={() => setShowBalances(!showBalances)}
             filterLabel={filterLabel}
+            viewType={viewType}
+            timeframe={timeframe}
           />
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 items-center">
-            <div className="flex items-center justify-center w-full">
-              <SavingGoalCircularChart
-                targetSavingsGoal={effectiveMetrics?.targetSavingsGoal ?? null}
-                netSavings={effectiveMetrics?.netProfitLoss ?? 0}
-                showBalances={showBalances}
-              />
-            </div>
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-4 items-center",
+              viewType === "all" ? "md:grid-cols-2 xl:grid-cols-3" : viewType === "cost" ? "md:grid-cols-2" : "",
+            )}
+          >
+            {viewType === "all" && (
+              <div className="flex items-center justify-center w-full">
+                <SavingGoalCircularChart
+                  targetSavingsGoal={effectiveMetrics?.targetSavingsGoal ?? null}
+                  netSavings={effectiveMetrics?.netProfitLoss ?? 0}
+                  showBalances={showBalances}
+                />
+              </div>
+            )}
+            {viewType === "income" && (
+              <IncomeSourcePieChart incomes={data.currentPeriodIncomes || []} />
+            )}
+            {showCosts && (
+            <>
             <CostCategoryPieChart
               data={data.costsByCategory}
               selectedCategory={selectedCategory}
@@ -284,14 +315,16 @@ export function DashboardClient({
                 handleSubcategorySelect(selectedSubcategory === sub ? null : sub)
               }
             />
+            </>
+            )}
           </div>
 
-          <IncomeExpenseTrendChart data={data.trend} />
+          <IncomeExpenseTrendChart data={data.trend} viewType={viewType} />
           <MonthComparisonSection userId={userId} />
 
           <RecentTransactionsWidget
-            costs={filteredCosts}
-            incomes={data.currentPeriodIncomes || []}
+            costs={showCosts ? filteredCosts : []}
+            incomes={showIncome ? data.currentPeriodIncomes || [] : []}
             showBalances={showBalances}
           />
         </>
