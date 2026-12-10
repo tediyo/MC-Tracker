@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { PeriodMetrics } from "@mc-tracker/shared-types";
+import type { PeriodMetrics, TimeFrame } from "@mc-tracker/shared-types";
 import { formatCurrency, formatPercent } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VarianceBadge } from "@/components/dashboard/variance-badge";
@@ -44,6 +44,8 @@ interface SummaryCardsProps {
   filterLabel?: string | null;
   /** Which transaction types the dashboard is showing. Defaults to everything. */
   viewType?: "all" | "income" | "cost";
+  /** The dashboard's selected timeframe (daily/weekly/monthly/yearly). */
+  timeframe?: TimeFrame;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
