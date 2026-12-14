@@ -20,6 +20,10 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { WebTableSkeleton } from "@/components/ui/skeleton";
 import { useCategories } from "@/components/providers/category-provider";
 import {
+  FilteredSummationCharts,
+  buildSummationSlices,
+} from "@/components/history/filtered-summation-charts";
+import {
   ClearFiltersButton,
   DateFilterControls,
   EMPTY_DATE_FILTER,
@@ -93,6 +97,28 @@ export function CostHistoryTable({ userId }: { userId: string }) {
   const hasFilters =
     Boolean(search.trim()) || categoryFilter !== "all" || subcategoryFilter !== "all" || isDateFilterActive(dateFilter);
   const { totalPages, currentPage, pageRows: pagedCosts } = usePagination(filteredCosts, page);
+
+  const summationData = React.useMemo(() => {
+    if (!hasFilters || filteredCosts.length === 0) return null;
+    const totalAmount = filteredCosts.reduce((sum, r) => sum + Number(r.amount), 0);
+    const byCategory = buildSummationSlices(
+      filteredCosts,
+      (r) => Number(r.amount),
+      (r) => ({
+        key: r.category,
+        label: categoryLabels[r.category] || formatCategoryLabel(r.category),
+      }),
+    );
+    const bySubcategory = buildSummationSlices(
+      filteredCosts,
+      (r) => Number(r.amount),
+      (r) => ({
+        key: r.subcategory,
+        label: subcategoryLabels[r.subcategory] || formatSubcategoryLabel(r.subcategory),
+      }),
+    );
+    return { totalAmount, byCategory, bySubcategory };
+  }, [hasFilters, filteredCosts, categoryLabels, subcategoryLabels]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteCost(supabase, id),
@@ -199,6 +225,18 @@ export function CostHistoryTable({ userId }: { userId: string }) {
           />
         )}
       </div>
+
+      {summationData && (
+        <FilteredSummationCharts
+          primaryTitle="By Category"
+          secondaryTitle="By Subcategory"
+          primaryData={summationData.byCategory}
+          secondaryData={summationData.bySubcategory}
+          totalAmount={summationData.totalAmount}
+          totalCount={filteredCosts.length}
+          searchTerm={search}
+        />
+      )}
 
       {isLoading ? (
         <WebTableSkeleton rows={5} />

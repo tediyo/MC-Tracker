@@ -65,6 +65,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { WebTableSkeleton } from "@/components/ui/skeleton";
+import {
+  FilteredSummationCharts,
+  buildSummationSlices,
+} from "@/components/history/filtered-summation-charts";
 
 export type TransactionTypeFilter = "all" | "cost" | "income";
 
@@ -181,7 +185,9 @@ export function UnifiedHistoryTable({
         }
         if (!search.trim()) return true;
         const term = search.toLowerCase();
-        const subLabel = r.subcategory ? COST_SUBCATEGORY_LABELS[r.subcategory] : "";
+        const subLabel = r.subcategory
+          ? subcategoryLabels[r.subcategory] || formatSubcategoryLabel(r.subcategory)
+          : "";
         return (
           r.description?.toLowerCase().includes(term) ||
           r.categoryOrSource.toLowerCase().includes(term) ||
@@ -191,7 +197,76 @@ export function UnifiedHistoryTable({
         );
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [costs, incomes, typeFilter, categoryFilter, search]);
+  }, [costs, incomes, typeFilter, categoryFilter, search, categoryLabels, subcategoryLabels]);
+
+  const hasFilters =
+    Boolean(search.trim()) ||
+    categoryFilter !== "all" ||
+    typeFilter !== initialTypeFilter;
+
+  const summationData = React.useMemo(() => {
+    if (!hasFilters || items.length === 0) return null;
+    const totalAmount = items.reduce((sum, r) => sum + Number(r.amount), 0);
+    const hasOnlyIncomes = items.every((r) => r.type === "income");
+    const hasOnlyCosts = items.every((r) => r.type === "cost");
+
+    const byCategory = buildSummationSlices(
+      items,
+      (r) => Number(r.amount),
+      (r) => {
+        if (r.type === "cost") {
+          const catKey = r.category || "basic";
+          return {
+            key: `cost:${catKey}`,
+            label: categoryLabels[catKey] || formatCategoryLabel(catKey),
+          };
+        }
+        const src = r.sourceType || "other";
+        const srcLabel = INCOME_SOURCE_TYPE_LABELS[src] || src;
+        return {
+          key: `income:${src}`,
+          label: hasOnlyIncomes ? srcLabel : `Income (${srcLabel})`,
+        };
+      },
+    );
+
+    const bySubcategory = buildSummationSlices(
+      items,
+      (r) => Number(r.amount),
+      (r) => {
+        if (r.type === "cost") {
+          const subKey = r.subcategory || "other";
+          return {
+            key: `cost:${subKey}`,
+            label: subcategoryLabels[subKey] || formatSubcategoryLabel(subKey),
+          };
+        }
+        const desc = r.description?.trim();
+        const src = r.sourceType || "other";
+        const label = desc || INCOME_SOURCE_TYPE_LABELS[src] || src;
+        return {
+          key: `income:${label.toLowerCase()}`,
+          label: hasOnlyIncomes ? label : `Income: ${label}`,
+        };
+      },
+    );
+
+    return {
+      totalAmount,
+      byCategory,
+      bySubcategory,
+      primaryTitle: hasOnlyIncomes
+        ? "By Category (Source)"
+        : hasOnlyCosts
+          ? "By Category"
+          : "By Category & Source",
+      secondaryTitle: hasOnlyIncomes
+        ? "By Subcategory (Detail)"
+        : hasOnlyCosts
+          ? "By Subcategory"
+          : "By Subcategory & Detail",
+    };
+  }, [hasFilters, items, categoryLabels, subcategoryLabels]);
 
   // Totals for current filtered items
   const stats = React.useMemo(() => {
@@ -343,14 +418,16 @@ export function UnifiedHistoryTable({
           {/* Category Filter Dropdown (when costs are enabled) */}
           {typeFilter !== "income" && (
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-[140px] h-9 text-xs rounded-xl">
+              <SelectTrigger className="w-[150px] h-9 text-xs rounded-xl">
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="basic">Basic</SelectItem>
-                <SelectItem value="fancy">Fancy</SelectItem>
-                <SelectItem value="extra">Extra</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {categoryLabels[cat] || formatCategoryLabel(cat)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           )}
@@ -372,6 +449,19 @@ export function UnifiedHistoryTable({
           </Button>
         </div>
       </div>
+
+      {/* Filtered Summation Pie Charts */}
+      {summationData && (
+        <FilteredSummationCharts
+          primaryTitle={summationData.primaryTitle}
+          secondaryTitle={summationData.secondaryTitle}
+          primaryData={summationData.byCategory}
+          secondaryData={summationData.bySubcategory}
+          totalAmount={summationData.totalAmount}
+          totalCount={items.length}
+          searchTerm={search}
+        />
+      )}
 
       {/* 3. History Table */}
       {isLoading ? (
