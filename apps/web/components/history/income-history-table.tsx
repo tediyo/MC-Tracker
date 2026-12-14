@@ -22,6 +22,10 @@ import {
 } from "@/components/ui/dialog";
 import { WebTableSkeleton } from "@/components/ui/skeleton";
 import {
+  FilteredSummationCharts,
+  buildSummationSlices,
+} from "@/components/history/filtered-summation-charts";
+import {
   ClearFiltersButton,
   DateFilterControls,
   EMPTY_DATE_FILTER,
@@ -72,6 +76,32 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
 
   const hasFilters = Boolean(search.trim()) || sourceFilter !== "all" || isDateFilterActive(dateFilter);
   const { totalPages, currentPage, pageRows: pagedIncomes } = usePagination(filteredIncomes, page);
+
+  const summationData = React.useMemo(() => {
+    if (!hasFilters || filteredIncomes.length === 0) return null;
+    const totalAmount = filteredIncomes.reduce((sum, r) => sum + Number(r.amount), 0);
+    const byCategory = buildSummationSlices(
+      filteredIncomes,
+      (r) => Number(r.amount),
+      (r) => ({
+        key: r.source_type,
+        label: INCOME_SOURCE_TYPE_LABELS[r.source_type] || r.source_type,
+      }),
+    );
+    const bySubcategory = buildSummationSlices(
+      filteredIncomes,
+      (r) => Number(r.amount),
+      (r) => {
+        const desc = r.description?.trim();
+        const label = desc || INCOME_SOURCE_TYPE_LABELS[r.source_type] || r.source_type;
+        return {
+          key: label.toLowerCase(),
+          label,
+        };
+      },
+    );
+    return { totalAmount, byCategory, bySubcategory };
+  }, [hasFilters, filteredIncomes]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteIncome(supabase, id),
@@ -138,6 +168,18 @@ export function IncomeHistoryTable({ userId }: { userId: string }) {
           />
         )}
       </div>
+
+      {summationData && (
+        <FilteredSummationCharts
+          primaryTitle="By Category (Source)"
+          secondaryTitle="By Subcategory (Detail)"
+          primaryData={summationData.byCategory}
+          secondaryData={summationData.bySubcategory}
+          totalAmount={summationData.totalAmount}
+          totalCount={filteredIncomes.length}
+          searchTerm={search}
+        />
+      )}
 
       {isLoading ? (
         <WebTableSkeleton rows={5} />
